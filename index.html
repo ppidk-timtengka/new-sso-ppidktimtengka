@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Portal SSO Pengurus — PPIDK TIMTENGKA</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            bronze: {
+              DEFAULT: '#52442b',
+              dark: '#3b311f',
+              light: '#6d5b3b'
+            },
+            sand: {
+              DEFAULT: '#c1b99c',
+              light: '#e6e1d0',
+              soft: '#f7f5ef',
+              dark: '#9e9577'
+            },
+            canvas: '#fefefe'
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #fefefe;
+      color: #2b2417;
+    }
+    .loader {
+      border: 3px solid rgba(254, 254, 254, 0.3);
+      border-top: 3px solid #fefefe;
+      border-radius: 50%;
+      width: 17px;
+      height: 17px;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#fefefe]">
+
+  <!-- ==========================================
+       HALAMAN 1: LOGIN PUSAT SSO
+       ========================================== -->
+  <section id="loginView" class="flex-grow flex items-center justify-center p-4 bg-gradient-to-b from-[#f7f5ef] via-[#fefefe] to-[#f7f5ef]">
+    <div class="w-full max-w-md bg-[#fefefe] rounded-3xl shadow-xl border border-[#c1b99c]/60 overflow-hidden">
+      <!-- Banner Atas dengan Logo -->
+      <div class="bg-[#52442b] text-[#fefefe] px-6 py-8 text-center border-b-4 border-[#c1b99c] relative">
+        <div id="loginLogoContainer" class="w-20 h-20 rounded-2xl bg-[#fefefe] border-2 border-[#c1b99c] shadow-md mx-auto mb-4 flex items-center justify-center overflow-hidden p-1.5">
+          <!-- Logo dirender otomatis oleh JS (SVG Default atau logo.png jika diatur) -->
+        </div>
+        <span class="inline-block px-3 py-0.5 rounded-full bg-[#c1b99c]/20 border border-[#c1b99c]/50 text-[#c1b99c] text-[11px] font-bold uppercase tracking-widest mb-1.5">
+          Single Sign-On Center
+        </span>
+        <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-[#fefefe]">PPIDK TIMTENGKA</h1>
+        <p class="text-xs text-[#e6e1d0] mt-1">Portal Terpadu Pengurus • Kabinet Timtengka Progresif</p>
+      </div>
+
+      <!-- Form Login -->
+      <form onsubmit="handleLogin(event)" class="p-6 sm:p-8 space-y-5">
+        <div>
+          <label class="block text-xs font-extrabold uppercase tracking-wider text-[#52442b] mb-1.5">
+            Email Aktif atau ID Akun
+          </label>
+          <input type="text" id="loginIdentifier" required placeholder="nama@email.com atau PPIDK-01"
+            class="w-full px-4 py-3 rounded-xl border border-[#c1b99c] bg-[#fefefe] focus:ring-2 focus:ring-[#52442b] focus:border-[#52442b] outline-none text-sm transition">
+        </div>
+
+        <div>
+          <label class="block text-xs font-extrabold uppercase tracking-wider text-[#52442b] mb-1.5">
+            Password
+          </label>
+          <input type="password" id="loginPassword" required placeholder="Masukkan password Anda"
+            class="w-full px-4 py-3 rounded-xl border border-[#c1b99c] bg-[#fefefe] focus:ring-2 focus:ring-[#52442b] focus:border-[#52442b] outline-none text-sm transition">
+        </div>
+
+        <div id="loginAlert" class="hidden p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold"></div>
+
+        <button type="submit" id="btnLogin"
+          class="w-full py-3.5 bg-[#52442b] hover:bg-[#3b311f] text-[#fefefe] font-bold rounded-xl shadow-md transition text-sm flex items-center justify-center gap-2">
+          <span>Masuk ke Portal Pengurus</span>
+        </button>
+
+        <p class="text-[11px] text-center text-neutral-500 leading-relaxed pt-1">
+          Gunakan akun pengurus yang terdaftar di database pusat PPIDK TIMTENGKA.
+        </p>
+      </form>
+    </div>
+  </section>
+
+  <!-- ==========================================
+       HALAMAN 2: DASHBOARD UTAMA SSO
+       ========================================== -->
+  <div id="dashboardView" class="hidden flex-grow flex flex-col">
+    <!-- Header Navigasi -->
+    <header class="bg-[#52442b] text-[#fefefe] shadow-md sticky top-0 z-30 border-b-4 border-[#c1b99c]">
+      <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-3">
+        <!-- Logo & Brand -->
+        <div class="flex items-center gap-3">
+          <div id="headerLogoContainer" class="w-11 h-11 rounded-xl bg-[#fefefe] border-2 border-[#c1b99c] flex items-center justify-center overflow-hidden p-1 shrink-0"></div>
+          <div>
+            <span class="font-extrabold text-base sm:text-lg tracking-tight leading-none block text-[#fefefe]">PPIDK TIMTENGKA</span>
+            <span class="text-[11px] text-[#c1b99c] font-semibold tracking-wide block mt-0.5">Pusat SSO Pengurus • 2026–2027</span>
+          </div>
+        </div>
+
+        <!-- Menu Tab -->
+        <nav class="flex items-center gap-1.5 sm:gap-2">
+          <button onclick="switchTab('apps')" id="tab-btn-apps"
+            class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-[#c1b99c] text-[#52442b] transition">
+            Aplikasi Pengurus
+          </button>
+          <button onclick="switchTab('profile')" id="tab-btn-profile"
+            class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-[#fefefe] hover:bg-[#6d5b3b] transition">
+            Profil Saya
+          </button>
+          <button onclick="switchTab('admin')" id="tab-btn-admin"
+            class="hidden px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-[#fefefe] hover:bg-[#6d5b3b] transition">
+            Admin SSO
+          </button>
+          <button onclick="handleLogout()"
+            class="ml-1 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-[#3b311f] hover:bg-black text-[#c1b99c] border border-[#c1b99c]/40 transition">
+            Keluar
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Konten Utama -->
+    <main class="max-w-6xl w-full mx-auto px-4 py-7 space-y-6 flex-grow">
+
+      <!-- Kartu Identitas Pengurus Aktif -->
+      <div class="bg-[#f7f5ef] rounded-2xl border border-[#c1b99c] p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xs">
+        <div class="flex flex-col sm:flex-row items-center text-center sm:text-left gap-4">
+          <img id="dashAvatar" src="" alt="Foto Profil"
+            class="w-16 h-16 rounded-2xl object-cover border-2 border-[#52442b] bg-[#fefefe] shrink-0">
+          <div>
+            <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+              <span id="dashIdBadge" class="px-2.5 py-0.5 rounded-md bg-[#52442b] text-[#fefefe] font-mono text-xs font-bold">PPIDK-00</span>
+              <span id="dashRoleTags" class="flex flex-wrap gap-1"></span>
+            </div>
+            <h2 id="dashNama" class="text-lg sm:text-xl font-extrabold text-[#52442b] mt-1">Nama Pengurus</h2>
+            <p id="dashJabatan" class="text-xs sm:text-sm font-semibold text-neutral-700">Jabatan Pengurus</p>
+          </div>
+        </div>
+        <button onclick="switchTab('profile')"
+          class="px-4 py-2.5 rounded-xl bg-[#fefefe] hover:bg-[#e6e1d0] text-[#52442b] border border-[#c1b99c] font-bold text-xs transition shrink-0">
+          ✎ Pengaturan Profil
+        </button>
+      </div>
+
+      <!-- ==========================================
+           TAB 1: DAFTAR APLIKASI PENGURUS (SSO)
+           ========================================== -->
+      <section id="view-apps" class="space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#c1b99c]/60 pb-3">
+          <div>
+            <h3 class="text-lg font-extrabold text-[#52442b]">Ekosistem Aplikasi Pengurus</h3>
+            <p class="text-xs text-neutral-600">Akses layanan digital PPIDK TIMTENGKA secara otomatis sesuai hak akses jabatan dan role Anda.</p>
+          </div>
+          <button onclick="loadDashboard()" class="self-start sm:self-auto px-3 py-1.5 rounded-lg bg-[#f7f5ef] hover:bg-[#e6e1d0] text-[#52442b] border border-[#c1b99c] text-xs font-bold">
+            ↻ Segarkan Aplikasi
+          </button>
+        </div>
+
+        <div id="appsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <!-- Kartu aplikasi dirender oleh JS -->
+        </div>
+      </section>
+
+      <!-- ==========================================
+           TAB 2: HALAMAN PROFIL PENGGUNA
+           ========================================== -->
+      <section id="view-profile" class="hidden max-w-3xl mx-auto">
+        <div class="bg-[#fefefe] rounded-2xl border border-[#c1b99c] shadow-sm overflow-hidden">
+          <div class="bg-[#52442b] text-[#fefefe] px-6 py-5 border-b-4 border-[#c1b99c]">
+            <h3 class="text-lg font-extrabold">Profil Pengurus &amp; Keamanan Akun</h3>
+            <p class="text-xs text-[#e6e1d0] mt-0.5">ID Akun, Nama, dan Jabatan dikelola oleh Admin Data di Spreadsheet pusat.</p>
+          </div>
+
+          <form onsubmit="handleSaveProfile(event)" class="p-6 sm:p-8 space-y-6">
+            <!-- Data Terkunci (Read-Only) -->
+            <div class="p-4 rounded-xl bg-[#f7f5ef] border border-[#c1b99c] space-y-3">
+              <p class="text-xs font-extrabold uppercase tracking-wider text-[#52442b]">Data Identitas Tetap (Read-Only)</p>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs sm:text-sm">
+                <div>
+                  <span class="text-neutral-500 block text-xs">ID Akun</span>
+                  <strong id="profIdAkun" class="font-mono text-[#52442b]">-</strong>
+                </div>
+                <div>
+                  <span class="text-neutral-500 block text-xs">Nama Lengkap</span>
+                  <strong id="profNama" class="text-neutral-900">-</strong>
+                </div>
+                <div>
+                  <span class="text-neutral-500 block text-xs">Jabatan</span>
+                  <strong id="profJabatan" class="text-neutral-900">-</strong>
+                </div>
+              </div>
+            </div>
+
+            <!-- Data yang Dapat Diubah Pengurus -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-extrabold uppercase tracking-wider text-[#52442b] mb-1.5">Email Aktif <span class="text-red-600">*</span></label>
+                <input type="email" id="profEmail" required
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-[#c1b99c] focus:ring-2 focus:ring-[#52442b] outline-none text-sm">
+              </div>
+
+              <div>
+                <label class="block text-xs font-extrabold uppercase tracking-wider text-[#52442b] mb-1.5">Nomor WhatsApp <span class="text-red-600">*</span></label>
+                <input type="tel" id="profWhatsapp" required
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-[#c1b99c] focus:ring-2 focus:ring-[#52442b] outline-none text-sm">
+              </div>
+            </div>
+
+            <!-- Foto Profil (Upload File atau URL) -->
+            <div class="p-4 rounded-xl border border-[#c1b99c] bg-[#fefefe] space-y-3">
+              <label class="block text-xs font-extrabold uppercase tracking-wider text-[#52442b]">Foto Profil</label>
+              <div class="flex flex-col sm:flex-row items-center gap-4">
+                <img id="profPreviewImg" src="" alt="Preview"
+                  class="w-20 h-20 rounded-2xl object-cover border-2 border-[#c1b99c] bg-[#f7f5ef] shrink-0">
+                <div class="w-full space-y-2">
+                  <input type="file" id="profFileInput" accept="image/*" onchange="handleUploadAvatarFile(event)"
+                    class="w-full text-xs text-neutral-600 bg-[#f7f5ef] border border-[#c1b99c] rounded-lg p-2">
+                  <input type="url" id="profFotoUrl" placeholder="Atau tempel link URL foto profil (https://...)"
+                    oninput="document.getElementById('profPreviewImg').src = this.value || defaultAvatarUrl()"
+                    class="w-full px-3 py-2 rounded-lg border border-[#c1b99c] text-xs outline-none focus:ring-2 focus:ring-[#52442b]">
+                  <p id="uploadAvatarStatus" class="text-[11px] text-[#52442b] font-semibold"></p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Ganti Password -->
+            <div class="p-4 rounded-xl border border-[#c1b99c] bg-[#f7f5ef]/60 space-y-3">
+              <label class="block text-xs font-extrabold uppercase tracking-wider text-[#52442b]">Ubah Password (Opsional)</label>
+              <input type="password" id="profNewPassword" minlength="6" placeholder="Kosongkan jika tidak ingin mengganti password"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-[#c1b99c] bg-[#fefefe] focus:ring-2 focus:ring-[#52442b] outline-none text-sm">
+              <p class="text-[11px] text-neutral-600">Password baru akan otomatis di-hash (SHA-256) sebelum disimpan ke database.</p>
+            </div>
+
+            <div class="flex justify-end gap-3 pt-2">
+              <button type="button" onclick="switchTab('apps')"
+                class="px-5 py-2.5 rounded-xl border border-[#c1b99c] text-[#52442b] font-bold text-xs sm:text-sm hover:bg-[#f7f5ef]">
+                Batal
+              </button>
+              <button type="submit" id="btnSaveProfile"
+                class="px-6 py-2.5 rounded-xl bg-[#52442b] hover:bg-[#3b311f] text-[#fefefe] font-bold text-xs sm:text-sm shadow-md flex items-center gap-2">
+                <span>Simpan Perubahan Profil</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- ==========================================
+           TAB 3: HALAMAN ADMIN SSO (KHUSUS SUPER ADMIN)
+           ========================================== -->
+      <section id="view-admin" class="hidden space-y-4">
+        <div class="bg-[#f7f5ef] p-5 rounded-2xl border border-[#c1b99c] flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h3 class="text-lg font-extrabold text-[#52442b]">Administrasi Database Akun Pengurus</h3>
+            <p class="text-xs text-neutral-700 mt-0.5">
+              Perubahan struktur akun (ID Akun, Nama, Jabatan, Role Khusus) dilakukan langsung di Spreadsheet pusat.
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="triggerAdminHash()" id="btnHashAll"
+              class="px-4 py-2.5 rounded-xl bg-[#c1b99c] hover:bg-[#9e9577] text-[#52442b] font-extrabold text-xs transition">
+              🔒 Hash Password Baru
+            </button>
+            <a id="btnOpenSheet" href="#" target="_blank" rel="noopener noreferrer"
+              class="px-4 py-2.5 rounded-xl bg-[#52442b] hover:bg-[#3b311f] text-[#fefefe] font-bold text-xs transition">
+              📊 Buka DB Spreadsheet ↗
+            </a>
+          </div>
+        </div>
+
+        <div class="bg-[#fefefe] p-4 rounded-2xl border border-[#c1b99c]">
+          <input type="text" id="adminSearchInput" oninput="filterAdminTable()"
+            placeholder="Cari ID Akun, Nama, Jabatan, Email, atau Nomor WhatsApp..."
+            class="w-full px-4 py-2.5 rounded-xl border border-[#c1b99c] focus:ring-2 focus:ring-[#52442b] outline-none text-xs sm:text-sm">
+        </div>
+
+        <div class="bg-[#fefefe] rounded-2xl border border-[#c1b99c] shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-[#52442b] text-[#fefefe] text-xs uppercase tracking-wider">
+                  <th class="py-3.5 px-4">ID Akun</th>
+                  <th class="py-3.5 px-4">Profil &amp; Nama</th>
+                  <th class="py-3.5 px-4">Jabatan</th>
+                  <th class="py-3.5 px-4">Email &amp; WhatsApp</th>
+                  <th class="py-3.5 px-4">Role Khusus</th>
+                  <th class="py-3.5 px-4">Status Password</th>
+                </tr>
+              </thead>
+              <tbody id="adminTableBody" class="divide-y divide-[#e6e1d0] text-xs sm:text-sm">
+                <tr><td colspan="6" class="py-8 text-center text-neutral-500">Memuat database akun...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-[#52442b] text-[#e6e1d0] text-center py-4 text-xs border-t-2 border-[#c1b99c] mt-10">
+      &copy; 2026 PPIDK TIMTENGKA — Pusat Autentikasi Pengurus (SSO).
+    </footer>
+  </div>
+
+  <script>
+    // ==============================================================
+    // 1. GANTI DENGAN URL DEPLOYMENT WEB APP SSO (/exec)
+    // ==============================================================
+    const SSO_API_URL = "https://script.google.com/macros/s/AKfycbxf27Z0BHCbNGCk1iUMLt5jDBbTY7q1ZOR_cJpI5zmkvCHzoVkjseyKwmdpI-86I_irEQ/exec";
+
+    // ==============================================================
+    // 2. OPSIONAL: ISI URL LOGO PNG ORGANISASI (mis. "logo.png")
+    //    Jika kosong (""), otomatis menampilkan logo emblem SVG resmi
+    // ==============================================================
+    const ORG_LOGO_URL = "";
+
+    let currentUser = null;
+    let adminAccountsCache = [];
+
+    function renderLogos() {
+      const svgFallback = `
+        <svg viewBox="0 0 64 64" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="64" height="64" rx="12" fill="#f7f5ef"/>
+          <circle cx="32" cy="32" r="24" stroke="#52442b" stroke-width="3"/>
+          <circle cx="32" cy="32" r="19" stroke="#c1b99c" stroke-width="1.5" stroke-dasharray="3 2"/>
+          <text x="32" y="37" text-anchor="middle" fill="#52442b" font-family="Plus Jakarta Sans, sans-serif" font-weight="800" font-size="16">PT</text>
+        </svg>`;
+
+      const html = ORG_LOGO_URL
+        ? `<img src="${ORG_LOGO_URL}" alt="Logo PPIDK TIMTENGKA" class="w-full h-full object-contain">`
+        : svgFallback;
+
+      document.getElementById("loginLogoContainer").innerHTML = html;
+      document.getElementById("headerLogoContainer").innerHTML = html;
+    }
+
+    renderLogos();
+
+    function escapeHtml(str) {
+      if (!str) return "";
+      return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    function defaultAvatarUrl(name) {
+      const label = encodeURIComponent(name || "PPIDK");
+      return `https://ui-avatars.com/api/?name=${label}&background=52442b&color=fefefe&bold=true`;
+    }
+
+    async function callSsoApi(payload) {
+      const res = await fetch(SSO_API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return await res.json();
+    }
+
+    // --- CEK SESI LOGIN SAAT HALAMAN DIMUAT ---
+    (function initSsoSession() {
+      const token = sessionStorage.getItem("ppidk_sso_token");
+      if (token) {
+        document.getElementById("loginView").classList.add("hidden");
+        document.getElementById("dashboardView").classList.remove("hidden");
+        loadDashboard();
+      }
+    })();
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const identifier = document.getElementById("loginIdentifier").value.trim();
+      const password = document.getElementById("loginPassword").value;
+      const alertBox = document.getElementById("loginAlert");
+      const btn = document.getElementById("btnLogin");
+
+      alertBox.classList.add("hidden");
+      btn.disabled = true;
+      btn.innerHTML = `<div class="loader"></div><span>Memverifikasi Akun...</span>`;
+
+      try {
+        const res = await callSsoApi({ action: "login", identifier, password });
+        if (!res.success) {
+          alertBox.textContent = res.message;
+          alertBox.classList.remove("hidden");
+          return;
+        }
+        sessionStorage.setItem("ppidk_sso_token", res.token);
+        document.getElementById("loginView").classList.add("hidden");
+        document.getElementById("dashboardView").classList.remove("hidden");
+        loadDashboard();
+      } catch (err) {
+        alertBox.textContent = "Gagal terhubung ke server SSO: " + err.message;
+        alertBox.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<span>Masuk ke Portal Pengurus</span>`;
+      }
+    }
+
+    function handleLogout() {
+      sessionStorage.removeItem("ppidk_sso_token");
+      location.reload();
+    }
+
+    // --- MUAT DASHBOARD & APLIKASI SESUAI ROLE ---
+    async function loadDashboard() {
+      const token = sessionStorage.getItem("ppidk_sso_token");
+      try {
+        const res = await callSsoApi({ action: "getDashboard", token });
+        if (res.unauthorized) {
+          alert(res.message);
+          handleLogout();
+          return;
+        }
+        if (!res.success) throw new Error(res.message);
+
+        currentUser = res.user;
+        const avatar = currentUser.fotoProfil || defaultAvatarUrl(currentUser.nama);
+
+        // Header Info
+        document.getElementById("dashAvatar").src = avatar;
+        document.getElementById("dashIdBadge").textContent = currentUser.idAkun;
+        document.getElementById("dashNama").textContent = currentUser.nama;
+        document.getElementById("dashJabatan").textContent = currentUser.jabatan;
+
+        const tagsContainer = document.getElementById("dashRoleTags");
+        tagsContainer.innerHTML = (currentUser.roleKhusus || []).map(tag =>
+          `<span class="px-2 py-0.5 rounded bg-[#c1b99c]/40 text-[#52442b] text-[11px] font-bold">${escapeHtml(tag)}</span>`
+        ).join("");
+
+        // Isi Form Profil
+        document.getElementById("profIdAkun").textContent = currentUser.idAkun;
+        document.getElementById("profNama").textContent = currentUser.nama;
+        document.getElementById("profJabatan").textContent = currentUser.jabatan;
+        document.getElementById("profEmail").value = currentUser.email;
+        document.getElementById("profWhatsapp").value = currentUser.whatsapp;
+        document.getElementById("profFotoUrl").value = currentUser.fotoProfil;
+        document.getElementById("profPreviewImg").src = avatar;
+
+        // Tampilkan Tab Admin jika Super Admin
+        const adminTabBtn = document.getElementById("tab-btn-admin");
+        if (currentUser.isSuperAdmin) {
+          adminTabBtn.classList.remove("hidden");
+        } else {
+          adminTabBtn.classList.add("hidden");
+        }
+
+        renderAppsGrid(res.apps || []);
+      } catch (err) {
+        alert("Gagal memuat dashboard: " + err.message);
+      }
+    }
+
+    function getRoleBadgeText(app) {
+      const tipe = (app.tipeRole || "ALL").toUpperCase();
+      if (tipe === "ALL") return { text: "All Role", cls: "bg-emerald-50 text-emerald-800 border-emerald-200" };
+      if (tipe === "JABATAN") return { text: "Role Jabatan", cls: "bg-[#f7f5ef] text-[#52442b] border-[#c1b99c]" };
+      return { text: "Role Khusus", cls: "bg-amber-50 text-amber-800 border-amber-200" };
+    }
+
+    function renderAppsGrid(apps) {
+      const grid = document.getElementById("appsGrid");
+      if (apps.length === 0) {
+        grid.innerHTML = `<div class="col-span-full p-8 text-center text-neutral-500 border border-[#c1b99c] rounded-2xl">Belum ada aplikasi terdaftar.</div>`;
+        return;
+      }
+
+      grid.innerHTML = apps.map(app => {
+        const badge = getRoleBadgeText(app);
+        const isComingSoon = (app.statusApp || "").toUpperCase() !== "AKTIF";
+        const isLocked = !app.allowed;
+
+        let actionHtml = "";
+        if (isComingSoon) {
+          actionHtml = `
+            <span class="w-full py-2.5 px-4 rounded-xl bg-[#f7f5ef] text-neutral-500 border border-[#c1b99c]/60 text-xs font-bold text-center block">
+              ⏳ Segera Hadir
+            </span>`;
+        } else if (isLocked) {
+          actionHtml = `
+            <span class="w-full py-2.5 px-4 rounded-xl bg-neutral-100 text-neutral-400 border border-neutral-200 text-xs font-bold text-center block">
+              🔒 Tidak Ada Akses (${escapeHtml(badge.text)})
+            </span>`;
+        } else {
+          actionHtml = `
+            <button onclick="launchSsoApp('${escapeHtml(app.id)}', this)"
+              class="w-full py-2.5 px-4 rounded-xl bg-[#52442b] hover:bg-[#3b311f] text-[#fefefe] text-xs sm:text-sm font-bold shadow-xs transition flex items-center justify-center gap-2">
+              <span>Buka Aplikasi (SSO)</span>
+              <span>↗</span>
+            </button>`;
+        }
+
+        return `
+          <div class="bg-[#fefefe] rounded-2xl border ${isLocked ? 'border-neutral-200 opacity-75' : 'border-[#c1b99c] shadow-sm'} p-5 flex flex-col justify-between space-y-4">
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${badge.cls}">
+                  ${badge.text}
+                </span>
+                <span class="text-[11px] font-mono text-neutral-400">${escapeHtml(app.id)}</span>
+              </div>
+              <h4 class="text-base sm:text-lg font-extrabold text-[#52442b]">${escapeHtml(app.nama)}</h4>
+              <p class="text-xs text-neutral-600 leading-relaxed">${escapeHtml(app.deskripsi)}</p>
+              ${app.ruleRole ? `<p class="text-[11px] text-neutral-500 bg-[#f7f5ef] px-2.5 py-1.5 rounded-lg border border-[#e6e1d0]"><strong>Akses:</strong> ${escapeHtml(app.ruleRole)}</p>` : ""}
+            </div>
+            <div class="pt-2">
+              ${actionHtml}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // --- LAUNCH APLIKASI DENGAN TOKEN SSO ---
+    async function launchSsoApp(appId, btnEl) {
+      const token = sessionStorage.getItem("ppidk_sso_token");
+      const origHtml = btnEl.innerHTML;
+      btnEl.disabled = true;
+      btnEl.innerHTML = `<div class="loader"></div><span>Menghubungkan SSO...</span>`;
+
+      try {
+        const res = await callSsoApi({ action: "createLaunchToken", token, appId });
+        if (!res.success) {
+          alert(res.message);
+          return;
+        }
+        const sep = res.targetUrl.includes("?") ? "&" : "?";
+        const ssoTarget = `${res.targetUrl}${sep}sso_token=${encodeURIComponent(res.launchToken)}&sso_api=${encodeURIComponent(SSO_API_URL)}`;
+        window.open(ssoTarget, "_blank", "noopener,noreferrer");
+      } catch (err) {
+        alert("Gagal membuka aplikasi: " + err.message);
+      } finally {
+        btnEl.disabled = false;
+        btnEl.innerHTML = origHtml;
+      }
+    }
+
+    // --- PERPINDAHAN TAB ---
+    function switchTab(tabName) {
+      ["apps", "profile", "admin"].forEach(t => {
+        document.getElementById("view-" + t).classList.add("hidden");
+        const btn = document.getElementById("tab-btn-" + t);
+        if (btn) {
+          btn.className = t === tabName
+            ? "px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-[#c1b99c] text-[#52442b] transition"
+            : (t === "admin" && (!currentUser || !currentUser.isSuperAdmin)
+                ? "hidden"
+                : "px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-[#fefefe] hover:bg-[#6d5b3b] transition");
+        }
+      });
+      document.getElementById("view-" + tabName).classList.remove("hidden");
+      if (tabName === "admin") loadAdminAccounts();
+    }
+
+    // --- UPLOAD & SIMPAN PROFIL MANDIRI ---
+    function handleUploadAvatarFile(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (file.size > 3 * 1024 * 1024) {
+        alert("Ukuran foto maksimal 3 MB.");
+        return;
+      }
+
+      const statusEl = document.getElementById("uploadAvatarStatus");
+      statusEl.textContent = "Mengunggah foto profil ke Drive...";
+
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const base64 = reader.result.split(",")[1];
+          const token = sessionStorage.getItem("ppidk_sso_token");
+          const res = await callSsoApi({
+            action: "uploadAvatar",
+            token,
+            base64Data: base64,
+            fileName: file.name,
+            mimeType: file.type || "image/jpeg"
+          });
+          if (!res.success) throw new Error(res.message);
+          document.getElementById("profFotoUrl").value = res.url;
+          document.getElementById("profPreviewImg").src = res.url;
+          statusEl.textContent = "✓ Foto berhasil diunggah! Klik 'Simpan Perubahan Profil' untuk menerapkan.";
+        } catch (err) {
+          statusEl.textContent = "Gagal mengunggah foto: " + err.message;
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function handleSaveProfile(e) {
+      e.preventDefault();
+      const token = sessionStorage.getItem("ppidk_sso_token");
+      const btn = document.getElementById("btnSaveProfile");
+      btn.disabled = true;
+      btn.innerHTML = `<div class="loader"></div><span>Menyimpan...</span>`;
+
+      try {
+        const res = await callSsoApi({
+          action: "updateProfile",
+          token,
+          data: {
+            email: document.getElementById("profEmail").value,
+            whatsapp: document.getElementById("profWhatsapp").value,
+            fotoProfil: document.getElementById("profFotoUrl").value,
+            passwordBaru: document.getElementById("profNewPassword").value
+          }
+        });
+        if (res.unauthorized) {
+          alert(res.message);
+          handleLogout();
+          return;
+        }
+        if (!res.success) throw new Error(res.message);
+
+        document.getElementById("profNewPassword").value = "";
+        document.getElementById("uploadAvatarStatus").textContent = "";
+        alert(res.message);
+        loadDashboard();
+        switchTab("apps");
+      } catch (err) {
+        alert(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<span>Simpan Perubahan Profil</span>`;
+      }
+    }
+
+    // --- HALAMAN ADMIN SSO ---
+    async function loadAdminAccounts() {
+      const token = sessionStorage.getItem("ppidk_sso_token");
+      const tbody = document.getElementById("adminTableBody");
+      tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-neutral-500">Memuat database akun...</td></tr>`;
+
+      try {
+        const res = await callSsoApi({ action: "adminGetAccounts", token });
+        if (!res.success) throw new Error(res.message);
+        adminAccountsCache = res.accounts || [];
+        document.getElementById("btnOpenSheet").href = res.spreadsheetUrl || "#";
+        renderAdminTable(adminAccountsCache);
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-red-600 font-bold">${escapeHtml(err.message)}</td></tr>`;
+      }
+    }
+
+    function filterAdminTable() {
+      const q = document.getElementById("adminSearchInput").value.trim().toLowerCase();
+      const filtered = adminAccountsCache.filter(a =>
+        `${a.idAkun} ${a.nama} ${a.jabatan} ${a.email} ${a.whatsapp} ${a.roleKhusus}`.toLowerCase().includes(q)
+      );
+      renderAdminTable(filtered);
+    }
+
+    function renderAdminTable(list) {
+      const tbody = document.getElementById("adminTableBody");
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-neutral-500">Data akun tidak ditemukan.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = list.map(a => `
+        <tr class="hover:bg-[#f7f5ef]/70 transition">
+          <td class="py-3 px-4 font-mono font-bold text-[#52442b]">${escapeHtml(a.idAkun)}</td>
+          <td class="py-3 px-4">
+            <div class="flex items-center gap-2.5">
+              <img src="${escapeHtml(a.fotoProfil || defaultAvatarUrl(a.nama))}" class="w-8 h-8 rounded-full object-cover border border-[#c1b99c]">
+              <span class="font-bold text-neutral-900">${escapeHtml(a.nama)}</span>
+            </div>
+          </td>
+          <td class="py-3 px-4 text-neutral-700 font-medium">${escapeHtml(a.jabatan)}</td>
+          <td class="py-3 px-4 text-xs">
+            <div class="text-neutral-800">${escapeHtml(a.email)}</div>
+            <div class="text-neutral-500">${escapeHtml(a.whatsapp)}</div>
+          </td>
+          <td class="py-3 px-4">
+            <span class="px-2 py-0.5 rounded bg-[#f7f5ef] border border-[#c1b99c] text-[#52442b] text-[11px] font-bold">
+              ${escapeHtml(a.roleKhusus)}
+            </span>
+          </td>
+          <td class="py-3 px-4">
+            ${a.isHashed
+              ? `<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">✓ Ter-hash (SHA-256)</span>`
+              : `<span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">⚠ Plain Text</span>`}
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    async function triggerAdminHash() {
+      const token = sessionStorage.getItem("ppidk_sso_token");
+      const btn = document.getElementById("btnHashAll");
+      btn.disabled = true;
+      btn.textContent = "Memproses...";
+      try {
+        const res = await callSsoApi({ action: "adminHashPasswords", token });
+        alert(res.message);
+        loadAdminAccounts();
+      } catch (err) {
+        alert("Gagal: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "🔒 Hash Password Baru";
+      }
+    }
+  </script>
+</body>
+</html>
