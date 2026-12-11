@@ -56,7 +56,6 @@
       <!-- Banner Atas dengan Logo -->
       <div class="bg-[#52442b] text-[#fefefe] px-6 py-8 text-center border-b-4 border-[#c1b99c] relative">
         <div id="loginLogoContainer" class="w-20 h-20 rounded-2xl bg-[#fefefe] border-2 border-[#c1b99c] shadow-md mx-auto mb-4 flex items-center justify-center overflow-hidden p-1.5">
-          <!-- Logo dirender otomatis oleh JS (SVG Default atau logo.png jika diatur) -->
         </div>
         <span class="inline-block px-3 py-0.5 rounded-full bg-[#c1b99c]/20 border border-[#c1b99c]/50 text-[#c1b99c] text-[11px] font-bold uppercase tracking-widest mb-1.5">
           Single Sign-On Center
@@ -71,7 +70,7 @@
           <label class="block text-xs font-extrabold uppercase tracking-wider text-[#52442b] mb-1.5">
             Email Aktif atau ID Akun
           </label>
-          <input type="text" id="loginIdentifier" required placeholder="nama@email.com atau PPIDK-01"
+          <input type="text" id="loginIdentifier" required placeholder="nama@email.com atau ID Akun"
             class="w-full px-4 py-3 rounded-xl border border-[#c1b99c] bg-[#fefefe] focus:ring-2 focus:ring-[#52442b] focus:border-[#52442b] outline-none text-sm transition">
         </div>
 
@@ -141,7 +140,8 @@
       <!-- Kartu Identitas Pengurus Aktif -->
       <div class="bg-[#f7f5ef] rounded-2xl border border-[#c1b99c] p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xs">
         <div class="flex flex-col sm:flex-row items-center text-center sm:text-left gap-4">
-          <img id="dashAvatar" src="" alt="Foto Profil"
+          <img id="dashAvatar" src="" alt="Foto Profil" referrerpolicy="no-referrer"
+            onerror="this.onerror=null; this.src=defaultAvatarUrl(currentUser ? currentUser.nama : 'PPIDK');"
             class="w-16 h-16 rounded-2xl object-cover border-2 border-[#52442b] bg-[#fefefe] shrink-0">
           <div>
             <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
@@ -226,13 +226,14 @@
             <div class="p-4 rounded-xl border border-[#c1b99c] bg-[#fefefe] space-y-3">
               <label class="block text-xs font-extrabold uppercase tracking-wider text-[#52442b]">Foto Profil</label>
               <div class="flex flex-col sm:flex-row items-center gap-4">
-                <img id="profPreviewImg" src="" alt="Preview"
+                <img id="profPreviewImg" src="" alt="Preview" referrerpolicy="no-referrer"
+                  onerror="this.onerror=null; this.src=defaultAvatarUrl(currentUser ? currentUser.nama : 'PPIDK');"
                   class="w-20 h-20 rounded-2xl object-cover border-2 border-[#c1b99c] bg-[#f7f5ef] shrink-0">
                 <div class="w-full space-y-2">
                   <input type="file" id="profFileInput" accept="image/*" onchange="handleUploadAvatarFile(event)"
                     class="w-full text-xs text-neutral-600 bg-[#f7f5ef] border border-[#c1b99c] rounded-lg p-2">
-                  <input type="url" id="profFotoUrl" placeholder="Atau tempel link URL foto profil (https://...)"
-                    oninput="document.getElementById('profPreviewImg').src = this.value || defaultAvatarUrl()"
+                  <input type="url" id="profFotoUrl" placeholder="Atau tempel link Google Drive / URL foto profil (https://...)"
+                    oninput="handleAvatarUrlInput(this.value)"
                     class="w-full px-3 py-2 rounded-lg border border-[#c1b99c] text-xs outline-none focus:ring-2 focus:ring-[#52442b]">
                   <p id="uploadAvatarStatus" class="text-[11px] text-[#52442b] font-semibold"></p>
                 </div>
@@ -327,7 +328,6 @@
 
     // ==============================================================
     // 2. OPSIONAL: ISI URL LOGO PNG ORGANISASI (mis. "logo.png")
-    //    Jika kosong (""), otomatis menampilkan logo emblem SVG resmi
     // ==============================================================
     const ORG_LOGO_URL = "Icon PPIDK Timteng.png";
 
@@ -361,6 +361,36 @@
     function defaultAvatarUrl(name) {
       const label = encodeURIComponent(name || "PPIDK");
       return `https://ui-avatars.com/api/?name=${label}&background=52442b&color=fefefe&bold=true`;
+    }
+
+    // --- KONVERTER OTOMATIS LINK GOOGLE DRIVE KE DIRECT THUMBNAIL ---
+    function normalizeDriveImageUrl(url) {
+      if (!url) return "";
+      const trimmed = String(url).trim();
+      const driveMatch =
+        trimmed.match(/\/d\/([a-zA-Z0-9_-]{25,})/) ||
+        trimmed.match(/[?&]id=([a-zA-Z0-9_-]{25,})/);
+
+      if (driveMatch && driveMatch[1]) {
+        return `https://drive.google.com/thumbnail?id=${driveMatch[1]}&sz=w1000`;
+      }
+      return trimmed;
+    }
+
+    function resolveAvatarUrl(url, name) {
+      const normalized = normalizeDriveImageUrl(url);
+      return normalized || defaultAvatarUrl(name);
+    }
+
+    function handleAvatarUrlInput(rawVal) {
+      const normalized = normalizeDriveImageUrl(rawVal);
+      if (normalized !== rawVal.trim() && normalized !== "") {
+        document.getElementById("profFotoUrl").value = normalized;
+      }
+      document.getElementById("profPreviewImg").src = resolveAvatarUrl(
+        normalized,
+        currentUser ? currentUser.nama : "PPIDK"
+      );
     }
 
     async function callSsoApi(payload) {
@@ -432,10 +462,17 @@
         if (!res.success) throw new Error(res.message);
 
         currentUser = res.user;
-        const avatar = currentUser.fotoProfil || defaultAvatarUrl(currentUser.nama);
+        const normalizedFoto = normalizeDriveImageUrl(currentUser.fotoProfil);
+        const avatar = resolveAvatarUrl(normalizedFoto, currentUser.nama);
 
         // Header Info
-        document.getElementById("dashAvatar").src = avatar;
+        const dashAvatarEl = document.getElementById("dashAvatar");
+        dashAvatarEl.onerror = function() {
+          this.onerror = null;
+          this.src = defaultAvatarUrl(currentUser.nama);
+        };
+        dashAvatarEl.src = avatar;
+
         document.getElementById("dashIdBadge").textContent = currentUser.idAkun;
         document.getElementById("dashNama").textContent = currentUser.nama;
         document.getElementById("dashJabatan").textContent = currentUser.jabatan;
@@ -451,8 +488,14 @@
         document.getElementById("profJabatan").textContent = currentUser.jabatan;
         document.getElementById("profEmail").value = currentUser.email;
         document.getElementById("profWhatsapp").value = currentUser.whatsapp;
-        document.getElementById("profFotoUrl").value = currentUser.fotoProfil;
-        document.getElementById("profPreviewImg").src = avatar;
+        document.getElementById("profFotoUrl").value = normalizedFoto;
+
+        const profPreviewEl = document.getElementById("profPreviewImg");
+        profPreviewEl.onerror = function() {
+          this.onerror = null;
+          this.src = defaultAvatarUrl(currentUser.nama);
+        };
+        profPreviewEl.src = avatar;
 
         // Tampilkan Tab Admin jika Super Admin
         const adminTabBtn = document.getElementById("tab-btn-admin");
@@ -594,8 +637,10 @@
             mimeType: file.type || "image/jpeg"
           });
           if (!res.success) throw new Error(res.message);
-          document.getElementById("profFotoUrl").value = res.url;
-          document.getElementById("profPreviewImg").src = res.url;
+
+          const directUrl = normalizeDriveImageUrl(res.url);
+          document.getElementById("profFotoUrl").value = directUrl;
+          document.getElementById("profPreviewImg").src = directUrl;
           statusEl.textContent = "✓ Foto berhasil diunggah! Klik 'Simpan Perubahan Profil' untuk menerapkan.";
         } catch (err) {
           statusEl.textContent = "Gagal mengunggah foto: " + err.message;
@@ -611,6 +656,8 @@
       btn.disabled = true;
       btn.innerHTML = `<div class="loader"></div><span>Menyimpan...</span>`;
 
+      const normalizedFoto = normalizeDriveImageUrl(document.getElementById("profFotoUrl").value);
+
       try {
         const res = await callSsoApi({
           action: "updateProfile",
@@ -618,7 +665,7 @@
           data: {
             email: document.getElementById("profEmail").value,
             whatsapp: document.getElementById("profWhatsapp").value,
-            fotoProfil: document.getElementById("profFotoUrl").value,
+            fotoProfil: normalizedFoto,
             passwordBaru: document.getElementById("profNewPassword").value
           }
         });
@@ -673,12 +720,17 @@
         tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-neutral-500">Data akun tidak ditemukan.</td></tr>`;
         return;
       }
-      tbody.innerHTML = list.map(a => `
+      tbody.innerHTML = list.map(a => {
+        const avatarSrc = resolveAvatarUrl(a.fotoProfil, a.nama);
+        const fallbackSrc = defaultAvatarUrl(a.nama);
+        return `
         <tr class="hover:bg-[#f7f5ef]/70 transition">
           <td class="py-3 px-4 font-mono font-bold text-[#52442b]">${escapeHtml(a.idAkun)}</td>
           <td class="py-3 px-4">
             <div class="flex items-center gap-2.5">
-              <img src="${escapeHtml(a.fotoProfil || defaultAvatarUrl(a.nama))}" class="w-8 h-8 rounded-full object-cover border border-[#c1b99c]">
+              <img src="${escapeHtml(avatarSrc)}" referrerpolicy="no-referrer"
+                onerror="this.onerror=null; this.src='${escapeHtml(fallbackSrc)}';"
+                class="w-8 h-8 rounded-full object-cover border border-[#c1b99c]">
               <span class="font-bold text-neutral-900">${escapeHtml(a.nama)}</span>
             </div>
           </td>
@@ -698,7 +750,7 @@
               : `<span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">⚠ Plain Text</span>`}
           </td>
         </tr>
-      `).join("");
+      `}).join("");
     }
 
     async function triggerAdminHash() {
